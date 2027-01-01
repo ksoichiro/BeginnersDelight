@@ -20,7 +20,7 @@ Gather the following before starting (research on the web / maven metadata if no
 | Fabric API version | 0.154.2+26.2 | **Verify against `https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml` directly** (do not trust summarized web answers — a nonexistent version fails at dependency resolution) |
 | pack_format | [107, 1] | Data pack format from minecraft.wiki (Pack format page). `[major, minor]` array form since 1.21.9 |
 
-Fabric Loader: 0.17.3 for ≤1.21.11, 0.19.3 (or latest stable) for 26.x.
+Fabric Loader: 0.17.3 for ≤1.21.11, 0.19.3 for 26.1–26.3, 0.20.1 (or latest stable) for 26.4+.
 
 ## Step-by-step Procedure
 
@@ -37,12 +37,17 @@ For MC 26.1+ the props file must also contain the unobfuscated toolchain keys
 
 ```properties
 java_version=25
-fabric_loader_version=0.19.3
+fabric_loader_version=0.20.1
 loom_plugin=dev.architectury.loom-no-remap
-loom_version=1.17.491
+loom_version=1.17.495
 architectury_plugin_version=3.5-SNAPSHOT
 shadow_version=9.4.2
 ```
+
+A new Minecraft version may need a newer Loom than the base version uses. MC 26.4+
+needs `loom_version=1.17.495`. With 1.17.491, setup fails with
+`NumberFormatException: For input string: "3-mojang"`. If Gradle fails while
+setting up Minecraft, before compiling any code, try a newer `loom_version` first.
 
 ### 2. Create `common/{version}/`
 
@@ -52,6 +57,10 @@ Copy `src/` and `build.gradle` from `common/{base_version}/` (do NOT copy `build
   NBT files from `common/1.21.1` at build time — do NOT copy the `structure/`
   directory itself, it should not exist in the new version)
 - `src/main/java/com/beginnersdelight/` (entry point, worldgen/, village/, util/)
+  - In `worldgen/StarterHousePool.java`, set `CURRENT_MINECRAFT_VERSION` to the
+    new version. It is compared with the minimum Minecraft version declared in
+    data packs. If the base version's value is left in place, the check gives
+    wrong results and the build still passes
 - `src/main/resources/pack.mcmeta` (template, expanded from `pack_format`)
 - `src/main/resources/beginnersdelight-default-config.toml`
 - `src/main/resources/data/beginnersdelight/` (loot tables only — skip `structure/`, see above)
@@ -60,7 +69,7 @@ Copy `src/` and `build.gradle` from `common/{base_version}/` (do NOT copy `build
 
 - `build.gradle`: Copy from base, change `commonModule = ':common-{version}'`
 - `gradle.properties`: Empty file (just a newline)
-- `src/main/resources/fabric.mod.json`: Update `minecraft` constraint (`~{version}`); for 26.x also `fabricloader >=0.18.4` and `java >=25`
+- `src/main/resources/fabric.mod.json`: Update `minecraft` constraint (`~{version}`); for 26.x also `java >=25` and a `fabricloader` minimum (`>=0.18.4` for 26.1–26.3, `>=0.20.0` for 26.4+)
 
 ### 4. Create `neoforge/{version}/`
 
@@ -76,7 +85,17 @@ Change `target_mc_version` to the new version (new default).
 
 Add the new version to the `supportedVersions` list.
 
-### 7. Update documentation
+### 7. Update `gradle/structure-compatibility.gradle`
+
+Add the new version to the end of `structureCompatibilityVersions` (ordered from
+oldest to newest). A version missing from the list is skipped without an error.
+Then run:
+
+```bash
+./gradlew validateStructureCompatibility
+```
+
+### 8. Update documentation
 
 All of these need the new version added in the appropriate places:
 
@@ -86,7 +105,7 @@ All of these need the new version added in the appropriate places:
 - **docs/modrinth_description.md**: Version list, Requirements, footer
 - **docs/curseforge_description.md**: Version list, Requirements, footer
 
-### 8. Build and verify
+### 9. Build
 
 ```bash
 ./gradlew build -Ptarget_mc_version={version}
@@ -99,7 +118,32 @@ Fix any compilation errors from API changes. Recent examples:
 
 Also verify the built jars: final jar name `beginnersdelight-{mod_version}+{version}-{platform}.jar`, `fabric.mod.json`/`pack.mcmeta`/`neoforge.mods.toml` expansion, and (Fabric) nested `META-INF/jars/` night-config jars.
 
-### 9. Record API changes
+### 10. Run and verify in the game
+
+A successful build is not enough. Start both the server and the client, on every
+supported loader:
+
+```bash
+./gradlew :fabric:runServer -Ptarget_mc_version={version}
+./gradlew :fabric:runClient -Ptarget_mc_version={version}
+./gradlew :neoforge:runServer -Ptarget_mc_version={version}
+./gradlew :neoforge:runClient -Ptarget_mc_version={version}
+```
+
+Check the following:
+
+- **Starter house**: generated in a new world
+- **Village Mode**: after `/beginnersdelight village enable`,
+  `/beginnersdelight village test` places a house
+- **Config screen**: opens, and edited values are saved. Its key binding is
+  unassigned by default, so assign a key in Controls first
+- **World upgrade**: open a copy of a world created with the base version. The
+  starter house must not be generated again
+
+If a client does not launch, check the Development Notes in `CLAUDE.md` for known
+`runClient` problems first.
+
+### 11. Record API changes
 
 If API changes were needed, add a Development Notes entry to `CLAUDE.md` documenting the changes (following the existing format of "MC {version} API differences from {base_version}").
 
