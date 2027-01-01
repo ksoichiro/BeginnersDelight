@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Support for Minecraft 26.4 and 26.4.1 (Fabric and NeoForge)
 - Forge 52.1.16+ support for Minecraft 1.21.1
 - Forge support for Minecraft 1.21.3 through 1.21.11
 
