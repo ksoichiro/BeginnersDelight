@@ -262,7 +262,7 @@ Check out the **Gallery** tab above for screenshots showcasing:
 ## 🔗 Links
 
 - **GitHub Repository**: [https://github.com/ksoichiro/BeginnersDelight](https://github.com/ksoichiro/BeginnersDelight)
-- **Modrinth**: [Link to Modrinth page]
+- **Modrinth**: [https://modrinth.com/mod/ukdsU7wA](https://modrinth.com/mod/ukdsU7wA)
 
 ---
 

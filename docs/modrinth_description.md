@@ -262,7 +262,7 @@ Check out the **Gallery** above for screenshots showcasing:
 ## 🔗 Links
 
 - **GitHub Repository**: [https://github.com/ksoichiro/BeginnersDelight](https://github.com/ksoichiro/BeginnersDelight)
-- **CurseForge**: [Link to CurseForge page]
+- **CurseForge**: [https://www.curseforge.com/projects/1449883](https://www.curseforge.com/projects/1449883)
 
 ---
 
